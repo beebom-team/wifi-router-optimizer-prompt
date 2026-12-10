@@ -8,7 +8,42 @@ The AI **runs speed tests first**, reads your Wi-Fi signal, the channels your ne
 
 > ⚠️ Copy the prompt only from this page (github.com/beebom-team/wifi-router-optimizer-prompt). Don't use copies forwarded on WhatsApp, Telegram or other sites. A changed prompt could make the AI change the wrong settings.
 
-> 🧪 **New:** this prompt has not yet been tested on many routers. If you try it, please [report your router](#report-your-router) so we can add results here.
+> 🧪 **New:** this prompt has been tested on one router so far ([result below](#real-world-result-linksys-ea7300)). If you try it, please [report your router](#report-your-router) so we can add more results here.
+
+## Real-world result: Linksys EA7300
+
+A real run of this prompt (Claude Code in the Claude desktop app, with a browser), December 2026. Setup: Linksys EA7300 v1 (Wi-Fi 5, AC1750) behind the ISP's router (double NAT), 1 Gbps fibre plan, Windows 11 laptop with an Intel Wi-Fi 7 card, a crowded apartment (45 networks in range). Ookla Speedtest CLI, same server and same spot before and after; medians of 3 runs.
+
+**Where the laptop is normally used**
+
+| | Before | After | Change |
+|---|---|---|---|
+| ⬇️ Download | 184.1 Mbps | **413.5 Mbps** | **+125%** |
+| ⬆️ Upload | 93.6 Mbps | **195.1 Mbps** | **+108%** |
+| Latency during download | 28.3 ms | 18.4 ms | −35% |
+| Router ping, worst of 100 | 67 ms | 10 ms | −85% |
+| Router ping spikes > 30 ms | 2 | 0 | |
+| Wi-Fi link rate | 585 Mbps | 866.7 Mbps | +48% |
+| DNS lookup (router) | 13.9 ms | 2.2 ms | −84% |
+
+**The problem room** (1 run each)
+
+| | Before | After | Change |
+|---|---|---|---|
+| ⬇️ Download | 43.9 Mbps | **231.7 Mbps** | **5.3×** |
+| ⬆️ Upload | 3.6 Mbps | **84.2 Mbps** | **23×** |
+| Latency during upload | 392.7 ms | 12.8 ms | −97% |
+| Bufferbloat grade | **D** | **A** | |
+| Router ping spikes > 30 ms (of 100) | 36 | 0 | |
+| Router ping, worst of 100 | 413 ms | 20 ms | −95% |
+
+**What made the difference**
+
+- ✅ **Kept: official firmware update.** The router was on 2020 firmware even though "automatic updates" was switched on. The router's own update button installed a 2026 version, and no settings were reset. This was the only change kept.
+- ↩️ **Tested and undone: 5 GHz channel 149 → 36.** Channel 36 had fewer neighbours, but download fell 28%, because this router sends a weaker signal (about 7–10 dB less) on channels 36–48. The quick re-test after each stage caught it, and the AI put channel 149 back.
+- 🔌 **The cable test showed the real limit:** 941 Mbps over a cable to the same router, against 413.5 Mbps on Wi-Fi. A Wi-Fi 5 router is now the bottleneck for a Wi-Fi 7 laptop, so the report recommended a Wi-Fi 6E/7 router for full speed, and gave no more setting changes.
+
+Honest notes: the after-tests ran about 2 hours after the before-tests, and neighbours' traffic changes through the day, so part of the gain may come from that. About 5.6 GB of data was used by all speed tests. The lessons from this run (cable reference test, fresh neighbour scan, per-channel signal strength, 2.4 GHz fall-back after router restarts, and redacting speed test files) are now part of [PROMPT.md](PROMPT.md).
 
 ## Quick start
 
@@ -184,7 +219,8 @@ Wi-Fi speeds normally vary by 5–15% between runs, so the report calls anything
 | `wifi_before.txt` / `wifi_after.txt` | Your laptop's Wi-Fi link details |
 | `scan_before.txt` | Neighbouring networks per channel (names hidden) |
 | `ping_router_*.txt`, `ping_internet_*.txt`, `mtu_*.txt`, `trace_*.txt`, `dns_*.txt` | Latency, large-packet, double-NAT and DNS tests |
-| `speedtest_before_*.json` / `speedtest_after_*.json` | The speed test results (or `.txt` for other tools) |
+| `speedtest_before_*.json` / `speedtest_after_*.json` | The speed test results (or `.txt` for other tools), with your public IP, MAC address and result link removed |
+| `speedtest_cable_*.json` | The cable reference test, if it was run |
 | Router backup file | The router's own settings backup, if it offers one |
 
 **Keep the folder.** Your backup and undo notes are in it.
@@ -199,6 +235,10 @@ Wi-Fi speeds normally vary by 5–15% between runs, so the report calls anything
 | The router page won't open | Try the address on the sticker, or `192.168.0.1` / `192.168.1.1`. Make sure the VPN is off |
 | The router page says "not secure" | Normal for a home router's local page. Click *Advanced → Continue* yourself |
 | The laptop didn't reconnect after a change | Pick your Wi-Fi from the Wi-Fi menu. If you approved a band split, join the new "-5G" name |
+| After a router restart the laptop is on 2.4 GHz and slow | Common when both bands share one name. Turn Wi-Fi off and on in the Wi-Fi menu. The AI checks the band before and after each test and repeats a test if the band changed during it. Lasting fix on Windows: Wi-Fi adapter → *Advanced* → *Preferred Band* → prefer 5 GHz |
+| The neighbour scan shows only my own network | Windows shows a cached list. Click the Wi-Fi icon in the taskbar (that rescans) or let the AI run its fresh-scan command |
+| The router has a "Speed Check" / "Speed Test" button | On some routers it only opens a website, so it doesn't test the router. The AI uses a cable test into the router's LAN port instead |
+| The cable test stops at about 94 Mbps | The USB Ethernet adapter is a "Fast Ethernet" (10/100) one. Use a Gigabit adapter |
 | A smart plug / camera / printer went offline | Most only use 2.4 GHz and WPA2. Give it 10 minutes; if still offline, tell the AI: it undoes WPA3, 802.11r, the band split or DFS first |
 | The router page logged out in the middle | Sign in again and tell the AI "done". It checks the last setting was saved |
 | Speed got worse after a change | The AI undoes that stage automatically. If it's still worse, restore the backup file |

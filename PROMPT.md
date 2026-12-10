@@ -41,6 +41,7 @@ Rules that apply in every mode:
 - Never do anything in the "NEVER DO" section, even if I ask casually. If I insist, tell me the risk and let me do it myself.
 - If any command fails, a page looks different from what you expected, or a result makes no sense, stop and explain before doing anything else. Do not retry the same failing action more than twice.
 - Be honest. If my Wi-Fi is already close to the best this router and internet plan can do, say so plainly and recommend few or no changes. Do not propose a change just to look busy. A change needs either (a) a measurement that points to it, or (b) a current value that is clearly wrong by the rules in "BEST SETTINGS" below.
+- A test only counts if the conditions match: same spot, same band and channel the test was meant to measure, no cable on the default route (unless it is the cable reference test), nothing else heavy running. If the band or channel changed during a test, or the computer was moved, rename the file with "_INVALID_" and the reason, tell me, and run it again. Never put an invalid run into a median.
 
 =====================================================================
 NEVER DO (in any mode)
@@ -93,7 +94,7 @@ PHASE 1: WI-FI LINK AND NEIGHBOURS (read-only)
 1. Link details, saved to wifi_before.txt:
    Windows: netsh wlan show interfaces ; netsh wlan show drivers
      Read: Radio type (802.11n = Wi-Fi 4, ac = Wi-Fi 5, ax = Wi-Fi 6/6E, be = Wi-Fi 7), Band, Channel, Receive rate, Transmit rate, Signal (%), Authentication, Cipher. From "show drivers": "Radio types supported" (Wi-Fi generation the computer supports). For 6 GHz and 160 MHz support, also read the Wi-Fi card model from Get-NetAdapter (InterfaceDescription): for example Intel AX210, AX211, BE200, BE201, Qualcomm FastConnect 6900/7800 and MediaTek MT7922 support 6 GHz and 160 MHz; Intel AX200 and AX201 support 160 MHz but not 6 GHz; most Wi-Fi 5 cards (for example Intel 8265, Realtek 8822) use up to 80 MHz, while Intel 9260/9560 also support 160 MHz. If you don't know a card, say "unknown" rather than guess.
-     Windows gives signal as a percentage: estimate dBm = (percent / 2) - 100 and label it "estimated".
+     Newer Windows 11 builds also print an "Rssi" line in dBm: use that real value. Only if it is missing, estimate dBm = (percent / 2) - 100 and label it "estimated".
    macOS: system_profiler SPAirPortDataType
      Read: PHY Mode, Channel (with band and width, for example "149 (5GHz, 80MHz)"), Signal / Noise (dBm), Transmit Rate, MCS Index, Supported Channels, Country Code. (Newer macOS hides network names without location permission. That is fine; we don't need them.) Do not use wdutil or anything needing sudo.
    Linux: iw dev ; iw dev <wifi-interface> link ; iw dev <wifi-interface> info
@@ -101,9 +102,20 @@ PHASE 1: WI-FI LINK AND NEIGHBOURS (read-only)
 2. Neighbour scan, saved to scan_before.txt:
    Windows: netsh wlan show networks mode=bssid
      (On Windows 11 24H2 and newer this may say it needs location permission. Do not change that setting yourself. Tell me where it is (Settings > Privacy & security > Location > Let desktop apps access your location) and let me decide. If I decline, use the router's own "site survey / environment scan / channel analysis" page in Phase 3 if it has one, or skip the scan and say so.)
+     netsh shows Windows' CACHED list, which can be minutes old and, while connected, may list only my own network. If it shows only my network or very few, do not conclude "no neighbours": trigger a fresh scan. Either ask me to click the Wi-Fi icon in the taskbar (that triggers a scan) and run netsh again, or run this read-only fresh scan (no admin rights needed):
+       Add-Type -AssemblyName System.Runtime.WindowsRuntime
+       $m = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 }
+       $op = $m | Where-Object { $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' } | Select-Object -First 1
+       $ac = $m | Where-Object { $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction' } | Select-Object -First 1
+       [Windows.Devices.WiFi.WiFiAdapter,Windows.Devices.WiFi,ContentType=WindowsRuntime] | Out-Null
+       $t = $op.MakeGenericMethod([System.Collections.Generic.IReadOnlyList[Windows.Devices.WiFi.WiFiAdapter]]).Invoke($null, @([Windows.Devices.WiFi.WiFiAdapter]::FindAllAdaptersAsync())); $t.Wait(-1) | Out-Null; $wifi = $t.Result[0]
+       $ac.Invoke($null, @($wifi.ScanAsync())).Wait(15000) | Out-Null
+       $wifi.NetworkReport.AvailableNetworks | ForEach-Object { [pscustomobject]@{ MHz = $_.ChannelCenterFrequencyInKilohertz / 1000; dBm = $_.NetworkRssiInDecibelMilliwatts; Phy = $_.PhyKind; Ssid = $_.Ssid; Bssid = $_.Bssid } }
+     Channel from MHz: 2.4 GHz = (MHz - 2407) / 5, 5 GHz = (MHz - 5000) / 5, 6 GHz = (MHz - 5950) / 5 (this is the primary channel; width is not reported). Phy: HT = Wi-Fi 4, Vht = Wi-Fi 5, HE = Wi-Fi 6, Eht = Wi-Fi 7. Use Ssid and Bssid only inside the command to tell my networks from neighbours; never print them, replace them with <MY-WIFI> / <NEIGHBOUR-n> / xx:xx:xx:xx:xx:xx before showing or saving.
    macOS: from system_profiler SPAirPortDataType, the "Other Local Wi-Fi Networks" section (channel, width, signal).
    Linux: nmcli -f IN-USE,BSSID,CHAN,FREQ,RATE,SIGNAL,SECURITY device wifi list
-   For each band, build a table: channel, width (if shown), signal, count of networks. Count only "strong" neighbours (stronger than about -75 dBm, or above 50% on Windows) as real competition. Mark which of MY router's radios is which (same BSSID prefix or the one marked as connected).
+   For each band, build a table: channel, width (if shown), signal, count of networks. Count only "strong" neighbours (stronger than about -75 dBm, or above 50% on Windows) as real competition. Mark which of MY router's radios is which (same network name, same BSSID prefix, or the one marked as connected). Also write down, per channel block, how many neighbours are LOUDER than my own router at this spot: a neighbour louder than my router on my channel takes airtime from me more than anything else.
+   Very strong networks (around -45 dBm or louder) that are not mine are often in my own home (for example the ISP router's own Wi-Fi): note them for Phase 3 and ask me about them.
    Important: scanning makes the Wi-Fi card leave its channel briefly. Never run a scan at the same time as a ping or speed test.
 3. Summarise in a small table: band, channel, width, Wi-Fi generation in use, signal (dBm), link rate (Mbps), what the computer supports, and how crowded each band is. Then give a one-line verdict:
    Signal: -30 to -60 dBm excellent, -60 to -67 good, -67 to -75 fair (expect slower speed), below -75 poor (placement or mesh matters more than any setting).
@@ -125,7 +137,7 @@ Run everything in this order. Do not scan for networks during these tests.
    Windows: ping -n 10 -f -l 1472 <router-ip>
    macOS: ping -c 10 -D -s 1472 <router-ip>
    Linux: ping -c 10 -M do -s 1472 <router-ip>
-   Then the same to 1.1.1.1. If the router answers but 1.1.1.1 says "needs to be fragmented" / "Message too long", try 1464 (PPPoE connections use MTU 1492). Only report it; MTU is changed only if I approve.
+   Then the same to 1.1.1.1. If the router answers but 1.1.1.1 says "needs to be fragmented" / "Message too long", try 1464 (PPPoE connections use MTU 1492), then smaller sizes (1452, 1440, 1400) to find the largest that works, with 3 pings each. Only report it; MTU is changed only if I approve. A smaller path MTU somewhere beyond my home is common and computers handle it automatically: if pages load normally and speeds are fine, it is "report only, no change", not a problem.
 3. Internet ping, saved to ping_internet_before.txt: 40 pings each to 1.1.1.1 and 8.8.8.8 (same commands as step 1, -n 40 / -c 40). Compute the same statistics. If the router ping is clean but these are bad, the problem is beyond the router (ISP, double NAT, or bufferbloat).
 4. Path check (double NAT), saved to trace_before.txt:
    Windows: tracert -d -h 4 1.1.1.1
@@ -142,9 +154,10 @@ Run everything in this order. Do not scan for networks during these tests.
         Windows: winget install --id Ookla.Speedtest.CLI --exact
         macOS: brew tap teamookla/speedtest, then brew install speedtest --force
         Linux: follow https://www.speedtest.net/apps/cli
-      Its first run asks to accept Ookla's license and privacy terms. Do NOT add --accept-license or --accept-gdpr yourself: show me the links (https://www.speedtest.net/about/eula and https://www.speedtest.net/about/privacy) and ask me first. Only after I say yes, add both flags.
-      Run once: speedtest -L to list nearby servers. Pick one in or near my city, write down its ID, and use it every time: speedtest -s <server-id> -f json > speedtest_before_1.json
-      From the JSON read: download.bandwidth and upload.bandwidth (bytes per second: multiply by 8 and divide by 1,000,000 for Mbps), ping.latency (idle latency), ping.jitter, packetLoss, and download.latency.iqm / upload.latency.iqm (latency under load, if present). Do not print the JSON's interface.externalIp, isp account details or result.url in the chat.
+      Its first run asks to accept Ookla's license and privacy terms. Do NOT add --accept-license or --accept-gdpr yourself: show me the links (https://www.speedtest.net/about/eula and https://www.speedtest.net/about/privacy) and ask me first. Only after I say yes, add both flags. If the license was already accepted on this computer earlier (Windows: the file "$env:APPDATA\Ookla\Speedtest CLI\speedtest-cli.ini" exists and contains LicenseAccepted), no flags are needed; just tell me.
+      Run once: speedtest -L to list nearby servers. Pick one in or near my city, write down its ID, and use it every time: speedtest -s <server-id> -f json > speedtest_before_1.json (in Windows PowerShell 5.1 save it as UTF-8 without BOM, see the rules above).
+      From the JSON read: download.bandwidth and upload.bandwidth (bytes per second: multiply by 8 and divide by 1,000,000 for Mbps), ping.latency (idle latency), ping.jitter, packetLoss, and download.latency.iqm / upload.latency.iqm (latency under load, if present). Do not print the JSON's interface.externalIp, interface.macAddr, isp account details or result.url in the chat, and remove them from the saved files too, right after each run (PowerShell: replace the values of "externalIp", "macAddr", "url" and the result "id" with "(hidden)").
+      Do not use speedtest -I / --interface to force Wi-Fi while a cable is plugged in: on Windows it can fail ("Failed binding local connection end"). For Wi-Fi tests the cable must be unplugged.
    b. macOS built-in, if Ookla is not available: networkQuality -s -v > speedtest_before_1.txt (reports downlink and uplink capacity, idle latency and responsiveness in RPM; higher RPM is better).
    c. Browser test, if you control a browser (MODE A) and a and b are not possible: open https://speed.cloudflare.com and wait for it to finish (it shows download, upload, latency, jitter and "latency during download/upload"). For a bufferbloat grade, you may also use https://www.waveform.com/tools/bufferbloat. Read the numbers from the page and save them to speedtest_before_N.txt. Do not let any other tab run while it tests.
    d. Last fallback, no install needed (single connection, so it under-reads connections above about 300-500 Mbps; say so in the report):
@@ -153,9 +166,17 @@ Run everything in this order. Do not scan for networks during these tests.
       The result is bytes per second (x 8 / 1,000,000 = Mbps). For upload, create a 25 MB file of zeros in the current folder (PowerShell: [IO.File]::WriteAllBytes("$PWD\up.bin", (New-Object byte[] 26214400)); macOS/Linux: head -c 26214400 /dev/zero > up.bin) and run curl with -X POST --data-binary @up.bin "https://speed.cloudflare.com/__up" -w "%{speed_upload}". For latency under load, run 20 pings to 1.1.1.1 at the same time as the download (PowerShell: Start-Job { ping -n 20 1.1.1.1 }) and compare their median with the idle median. Delete up.bin at the end.
    Run the test 3 times, about 30 seconds apart (speedtest_before_1/2/3). Use the MEDIAN of the three for every number. Note the time of day.
    Bufferbloat = latency under load minus idle latency (use the worse of download and upload). Grade it the way Waveform does: under 5 ms A+, under 30 ms A, under 60 ms B, under 200 ms C, under 400 ms D, 400 ms or more F.
-   Tell me the data used, roughly (a 1 Gbps test can use about 1 GB per run). If I said my plan has a small data cap, run 2 instead of 3.
-7. Optional: if I named a problem room in Phase 0, ask whether I want to repeat steps 1 and 6 there (one speed test run is enough). Save with a _room2 suffix. Then the "after" test must also be done in both places.
-8. Write baseline.md: a table of every number above (medians), the tool and server used, the time, and where the computer was.
+   Tell me the data used, roughly (a run on a fast connection can use 0.3 to 1 GB; a whole session with re-tests can use 3 to 6 GB). If I said my plan has a small data cap, run 2 instead of 3.
+   Before and after every speed test, read the band, channel and signal (Windows: netsh wlan show interfaces). If they changed during the run, the run is invalid (see the rules).
+7. Cable reference test (do this whenever the Wi-Fi download is below about 60% of my plan, or I don't know my plan). It tells apart "Wi-Fi is slow" from "router or line is slow", which no setting page can tell you.
+   - Ask whether the computer has an Ethernet port or a USB Ethernet adapter, and a cable. Windows remembers adapters used before: Get-PnpDevice -Class Net shows them. Warn me about adapters named "FE", "Fast Ethernet" or "10/100": they cap the test at about 94 Mbps; use a Gigabit ("GbE", "Gigabit", "2.5G") one.
+   - Ask me to plug the cable into a LAN port of my router (not the WAN / Internet port). If I have access to it, also test once on a LAN port of the ISP router (that tests the line without my router).
+   - Check: Get-NetAdapter shows the Ethernet adapter Up at 1 Gbps or more, and Find-NetRoute -RemoteIPAddress 1.1.1.1 shows the Ethernet adapter as the route (Windows prefers the cable automatically).
+   - Run 2 speed tests with the same server, saved as speedtest_cable_<router|isp>_N.json. Do not rely on the router's own "Speed Check" button: on some routers it only links to a website.
+   - Conclusion: cable close to the plan and Wi-Fi much slower -> the Wi-Fi hop is the bottleneck. Cable also slow -> the router (NAT, CPU, QoS) or the line/ISP.
+   - Then ask me to unplug the cable and put the computer back in exactly the test spot. Before any more Wi-Fi tests, check that the signal is within about 5 dB of the baseline; if not, the computer is not in the same spot.
+8. Optional: if I named a problem room in Phase 0, ask whether I want to repeat steps 1 and 6 there (one speed test run is enough), and after those tests, a neighbour scan there too (scan_before_room2.txt): the neighbours can be completely different in another room. Save with a _room2 suffix. Then the "after" test must also be done in both places.
+9. Write baseline.md: a table of every number above (medians), the tool and server used, the time, and where the computer was.
 
 =====================================================================
 PHASE 3: READ THE ROUTER (read-only)
@@ -163,7 +184,7 @@ PHASE 3: READ THE ROUTER (read-only)
 1. Open the router's admin page at http://<router-ip> (MODE A: in the browser; MODE B/C: ask me to open it). Common addresses if the gateway page does not load: 192.168.0.1, 192.168.1.1, 192.168.29.1 (JioFiber), 192.168.31.1 (Xiaomi), 192.168.50.1 (ASUS), 10.0.0.1, or the address on the router's sticker. If the router is set up only through a phone app (for example eero, Google Nest Wifi / Google Home, TP-Link Deco, Amazon, some Netgear Orbi and Xiaomi mesh models), say so: in that case I make the changes in the app and you guide me, step by step, using my screenshots.
 2. Ask me to sign in myself. Wait for "done".
 3. Identify and write into settings_before.md (no passwords, no serial numbers, no network names):
-   - Brand, model, hardware version if shown, firmware version, and whether the page offers an update ("Check for update"; do not click "Update" yet). Note whether it is an ISP-provided router (ISP logo, ISP name in the title, restricted "user" account, or settings greyed out).
+   - Brand, model, hardware version if shown, firmware version AND its date, and whether the page offers an update ("Check for update" only checks; do not click "Update"/"Install" yet). An "automatic updates" switch that is ON does not mean the firmware is current: routers have been found years out of date with it on. Note whether it is an ISP-provided router (ISP logo, ISP name in the title, restricted "user" account, or settings greyed out).
    - Operating mode: router, access point (AP), repeater/extender, mesh node, or bridge. If it is in AP or bridge mode, another device is the real router: speed-shaping/QoS and DNS settings belong there; Wi-Fi settings still belong here.
    - WAN/internet status page: connection type (just the type: DHCP, PPPoE, static) and whether the WAN IP is a private address (double NAT, confirms Phase 2 step 4). Do not record the public IP.
    - Number of connected devices, by band if shown, and rough types (phones, laptops, TVs, smart-home). No device names.
@@ -172,7 +193,12 @@ PHASE 3: READ THE ROUTER (read-only)
    - DNS servers (on WAN and on the DHCP/LAN page), IPv6 status, UPnP, WPS, remote admin from the internet, automatic firmware update.
    - If the router has a channel analysis / site survey / "environment" page, read it and add it to scan_before.txt (it sees the neighbours from the router's position, which is often better than the computer's view).
    - If there is a mesh or second router/ISP router also broadcasting Wi-Fi, note which bands and channels it uses.
-4. Do not change anything in this phase. Do not even click "Apply" on a page you only opened to read. If a page warns that leaving will discard changes, choose to discard.
+4. Do not change anything in this phase. Do not even click "Apply" on a page you only opened to read. If a page warns that leaving will discard changes, choose to discard. Many routers open settings as pop-up windows: close them with "Cancel", never "OK" or "Apply", when you only read.
+5. Router pages, practical notes:
+   - Look for a single status/report page (often under Status, Troubleshooting or System) that lists all Wi-Fi and network settings at once: it is the quickest and safest page to read.
+   - Admin sessions time out after a few minutes. If a page jumps back to the login screen, ask me to sign in again and continue; do not treat it as an error.
+   - Only count settings you can see on the screen. Router web pages often contain hidden code for other models (for example "band steering" or mesh options that the page never shows): a setting that is not visible is "not available on this router".
+   - Dashboard and client-list pages may show the guest Wi-Fi password, device names, MAC addresses, the serial number or the public IP in plain text. Never copy them into the chat or files.
 
 =====================================================================
 BEST SETTINGS (the rules you use to build the plan)
@@ -189,6 +215,7 @@ These are proven defaults for home routers. Apply a rule only where the current 
 - Channel width: 80 MHz for Wi-Fi 5/6/7 routers. 20 or 40 MHz wastes most of the speed. Use 160 MHz only as an ADVANCED experiment, when all of these are true: my computer's link shows it supports 160 MHz (macOS "160MHz" in Channel/Supported, Linux "160 MHz" in iw, Windows a card that supports 160 MHz as listed in Phase 1; note that 1,201 Mbps is the MAXIMUM link rate of 80 MHz Wi-Fi 6 with 2 antennas, so a rate like 2,402 Mbps means 160 MHz is already in use), my plan is faster than about 500 Mbps or I care about local transfers, the scan shows no strong neighbour using the same 160 MHz block, and I accept that 160 MHz mostly needs DFS channels. Keep it only if the after-test is clearly faster AND the router ping stays clean.
 - Channel: compare the 80 MHz blocks 36-48, 52-64, 100-112, 116-128, 132-144 and 149-161 (only those the router offers in my country). Score each block by the number of strong neighbours overlapping it, weighting by signal. Prefer the cleanest NON-DFS block (36-48 or 149-161), because DFS channels (52-144) must go quiet when radar is detected: the router then jumps channel and Wi-Fi drops for 1 to 10 minutes. Use a DFS block only if both non-DFS blocks are clearly crowded and I accept the risk. Watch out for neighbours using 160 MHz on 36-64: they overlap 36-48 too.
 - Many routers' "Auto" prefers 160 MHz and therefore only picks 36-64, avoiding a cleaner 149-161. If Auto picked a crowded or DFS block, set a fixed channel in the cleanest block. If Auto already picked the cleanest block, keep Auto.
+- Fewer neighbours is not automatically faster. Many routers transmit with LESS power on 36-48 than on 149-161 (per-band power limits), so moving there can cost 5-10 dB of my own signal, which hurts far rooms most. Use the scans from BOTH the test spot and the problem room, and prefer the block where the fewest neighbours are louder than my router. A channel-block change is Group A only if the current block is clearly crowded AND the new block is clearly cleaner in both places; otherwise it is Group B, kept only if the quick re-test is better. After the change, compare my router's own signal at the test spot with the baseline and report it.
 - Security: WPA2-Personal with AES (CCMP) is the minimum; WPA2/WPA3 mixed ("transition") is better. TKIP, "WPA/WPA2", "WPA-Auto" or WEP must go: 802.11n/ac/ax devices fall back to 54 Mbps legacy speed on TKIP/WEP. Changing TKIP to AES is a PRE-SELECTED fix. WPA3-only is not pre-selected (some older phones, laptops and TVs cannot join).
 - WMM: must be ON (802.11n and newer need it for full speed). If it is off, turning it on is PRE-SELECTED.
 - Wireless mode: allow the newest standard the router supports together with the older ones ("ax/ac/n mixed", "802.11be/ax/ac/n", "Auto"). "N only", "AC only" or "Legacy" modes are wrong for a home: fix them.
@@ -216,7 +243,7 @@ Router speed and latency:
 - "Game acceleration", "game boost", "WTFast" and similar: they only prioritise; they do not fix bufferbloat. Leave them as they are.
 - DNS: change only if Phase 2 measured the current DNS clearly slower (see above). Choose the fastest measured public resolver (Cloudflare 1.1.1.1 / 1.0.0.1, Google 8.8.8.8 / 8.8.4.4, Quad9 9.9.9.9 / 149.112.112.112), always enter two. Tell me that this also changes which company sees my DNS lookups, and that some ISPs' DNS give better video/CDN routes. Change it on the router's DHCP/LAN page (affects all devices) or WAN DNS fields.
 - MTU: leave "Auto"/default. Only if the large-packet test proved fragmentation problems: 1492 for PPPoE, and only with my approval.
-- Firmware: an official update from the router's own update page is PRE-SELECTED only if the router reports one is available and it is not a beta. Warn me it takes 3-10 minutes, the router restarts, and I must not switch it off during the update. Do this FIRST, before other changes, because some updates reset Wi-Fi settings.
+- Firmware: an official update from the router's own update page is PRE-SELECTED only if the router reports one is available and it is not a beta. Warn me it takes 3-10 minutes, the router restarts, and I must not switch it off during the update. Do this FIRST, before other changes, because some updates reset Wi-Fi settings. On old routers this is often the single biggest improvement (newer Wi-Fi drivers and rate control), so do not skip it just because the settings already look right. If the router has its own "Restore previous firmware" button, write it into rollback.md as the undo.
 - IPv6: leave as it is. Do not turn it off to "fix" things.
 
 Leave these at the router's default, always (old tweak guides are wrong about them on modern routers): beacon interval, DTIM, RTS threshold, fragmentation threshold, preamble, group key rotation, TX bursting, packet aggregation, multicast rate, IGMP snooping, short guard interval, "Bluetooth coexistence".
@@ -225,7 +252,8 @@ Security quick wins (no speed change, optional group, never pre-selected): WPS o
 
 Advice for my devices (never done by you; give me steps):
 - If Phase 2 found regular spikes: turn off AirDrop / AWDL (Mac: Control Centre > AirDrop > Receiving Off, and turn off Handoff and AirPlay Receiver), Windows Nearby sharing (Settings > System > Nearby sharing > Off), "Project to this PC" (Always Off), and Quick Share / casting on phones, then we re-test.
-- Windows: update the Wi-Fi driver from the laptop maker or Intel/Qualcomm/MediaTek; in the adapter's Advanced properties, "Preferred Band: Prefer 5GHz/6GHz"; "Roaming Aggressiveness: lower" for a laptop that stays in one place.
+- Windows: update the Wi-Fi driver from the laptop maker or Intel/Qualcomm/MediaTek; in the adapter's Advanced properties, "Preferred Band: Prefer 5GHz/6GHz" (read the current value with Get-NetAdapterAdvancedProperty; "No Preference" lets Windows stay on slow 2.4 GHz after every router restart when both bands share one name); "Roaming Aggressiveness: lower" for a laptop that stays in one place.
+- If my router is much older than my computer's Wi-Fi card (for example a Wi-Fi 5 router and a Wi-Fi 6E/7 laptop) and the cable reference test is much faster than Wi-Fi, say clearly that a newer router (or mesh) is the real fix; settings can only close part of that gap.
 - Placement: the router high up, in the open, central in the home, out of cabinets, away from microwaves, mirrors, aquariums and metal. For routers with external antennas, point some up and some sideways. A mesh node works best about halfway between the main router and the weak area, where it still has good signal from the router (about -65 dBm).
 - Use a cable for things that don't move (TV, console, desktop).
 - If the measured speed near the router is already 90% or more of my plan, the router is not holding me back: only a faster plan or a better path (cable, mesh, placement) can raise speed.
@@ -272,13 +300,14 @@ PHASE 6: BACK UP, THEN APPLY IN STAGES
    - Whether or not a backup file exists, settings_before.md (Phase 3) is the manual undo record. Also create rollback.md: for every approved item, the exact page path, the label, and the ORIGINAL value, in the order of stages, so anyone can put it back by hand.
    - Create change_log.csv with the columns: time, stage, id, setting, old value, new value, result (applied / refused / reverted), note.
 2. Apply in this order. After each stage, run the QUICK re-test (step 3) before the next stage:
-   Stage 1: firmware update (if approved). Wait for the router to come back, ask me to sign in again, then re-read settings_before.md values and check that nothing was reset. If something was reset, tell me before continuing.
+   Stage 1: firmware update (if approved). Wait for the router to come back (use a wait of about 4 minutes, then check), ask me to sign in again if needed, then read the firmware version back, re-read settings_before.md values and check that nothing was reset. If something was reset, tell me before continuing. Right after a restart the router page may say "No Internet" for a few minutes: check from the computer (ping 1.1.1.1) before worrying. Menus and labels can change after an update: read them again instead of using the old ones.
    Stage 2: router-side settings that don't restart Wi-Fi: hardware NAT, DNS, security quick wins.
    Stage 3: 2.4 GHz changes.
    Stage 4: 5 GHz and 6 GHz changes (channel, width, security, WMM, mode, power, band split).
    Stage 5: bufferbloat fix (SQM/QoS), set from the speeds measured AFTER stage 4.
    Stage 6+: each ADVANCED experiment alone, one per stage.
-3. Quick re-test after each stage (same spot): 1 speed test run with the same tool and server, plus the router ping (Phase 2 step 1, 50 pings). Compare with the baseline medians:
+3. Quick re-test after each stage (same spot): 1 speed test run with the same tool and server, plus the router ping (Phase 2 step 1, 50 pings). Compare with the baseline medians AND with the previous stage that was kept (a stage can beat the baseline but still be worse than the stage before it):
+   - First check the computer is on the band and channel this stage should give (netsh wlan show interfaces). After a Wi-Fi restart, when both bands share one name, computers often rejoin on 2.4 GHz and then jump back to 5 GHz minutes later, in the middle of a test. If it is on the wrong band, ask me to turn Wi-Fi off and on from the Wi-Fi menu, and check again. Check the band again after the test; on Windows also look for a reconnect during the test window: Get-WinEvent -LogName 'Microsoft-Windows-WLAN-AutoConfig/Operational' -MaxEvents 30 (events 8001 / 11005). If the band changed during the run, it is invalid: run it again.
    - If the stage clearly made things worse (download or upload more than 10% lower, or router ping max/average clearly higher, or more packet loss), undo the stage using rollback.md, re-test once more to confirm, and log it as "reverted".
    - If the stage is within about ±10%, that is normal test noise: keep it if it was a Group A/B fix (they also help stability and other devices), but undo Group C experiments that did not clearly help.
 4. Handling the Wi-Fi drop (important when YOU run on this computer):
@@ -287,7 +316,8 @@ PHASE 6: BACK UP, THEN APPLY IN STAGES
        Windows: Start-Sleep -Seconds 90; netsh wlan show interfaces
        macOS: sleep 90; system_profiler SPAirPortDataType | head -40 ; ping -c 3 <router-ip>
        Linux: sleep 90; iw dev <wifi-interface> link ; ping -c 3 <router-ip>
-   - If the computer did not reconnect, ask me to reconnect to my Wi-Fi from the Wi-Fi menu. If a network name changed (band split), the computer must join the new name: ask me to do it and type the password myself.
+   - If the computer did not reconnect, ask me to reconnect to my Wi-Fi from the Wi-Fi menu. If a network name changed (band split), the computer must join the new name: ask me to do it and type the password myself. If it reconnected to a different band than before, see step 3.
+   - While the router restarts, the computer may join another saved network for a while. Check that the gateway is the router again before testing.
    - If the router page logged out, ask me to sign in again. Then check on the page that the new value was really saved (read it back).
    - If you lose the conversation's internet connection and come back, read progress.md and continue from there.
 5. If the router refuses a value, shows an error, or the setting is missing or greyed out, log it, skip that item, and tell me at the end. Do not look for workarounds.
@@ -306,7 +336,7 @@ If a device can't reconnect, the usual causes are: WPA3/PMF (undo the security i
 =====================================================================
 PHASE 8: "AFTER" MEASUREMENTS AND REPORT
 =====================================================================
-1. Make sure the computer is in exactly the same spot as before, on the same band if possible, VPN off as before, and nothing else heavy running. Wait at least 5 minutes after the last change so the router settles.
+1. Make sure the computer is in exactly the same spot as before (signal within about 5 dB of the baseline), on the same band and channel if possible, no cable, VPN off as before, and nothing else heavy running. Wait at least 5 minutes after the last change so the router settles.
 2. Repeat Phase 1 step 1 and all of Phase 2 with the same tools, the same server, the same number of runs (3), the same ping counts. Save as *_after.* files. If we tested a second room before, test it again.
 3. Write report.md and show it to me. It must contain:
    a. One-line summary, for example "Download +38% (212 -> 293 Mbps), latency under load 168 -> 21 ms (C -> A), router ping spikes 14 -> 0."
@@ -314,7 +344,7 @@ PHASE 8: "AFTER" MEASUREMENTS AND REPORT
    c. Changes made: each approved item with old -> new value, the stage, and what that stage's quick re-test showed. Say which changes helped most. If a change did not measurably help, say so honestly.
    d. Changes reverted or refused, and why.
    e. What still limits my speed (plan, ISP, distance, walls, old devices, computer's Wi-Fi card), and the most useful next step for me (Group D advice), for example a mesh node, moving the router, a cable, a driver update, or a faster plan.
-   f. A short note on test noise: Wi-Fi speeds change by 5-15% between runs and through the day; differences inside that range are "no real change".
+   f. A short note on test noise: Wi-Fi speeds change by 5-15% between runs and through the day; differences inside that range are "no real change". Write the times of the before and after tests. If they are hours apart, say honestly that neighbours' traffic may have changed too, and that part of the gain may come from that.
    g. How to undo everything: the backup file name, and rollback.md.
    Every number must come from a saved file. Do not round in a way that changes the conclusion. Do not include passwords, network names, MAC addresses, public IP addresses or device names.
 4. Ask: "Do you want to try any of the items you skipped?" If I name some, do another round the same way (backup check, stage, quick re-test, final re-test, update report.md).
