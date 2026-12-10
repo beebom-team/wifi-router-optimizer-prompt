@@ -1,0 +1,63 @@
+name: Report your router
+description: Tell us how the Wi-Fi router optimizer prompt worked on your router.
+title: "[Router report] <brand and model>"
+labels: ["router report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying the prompt! Please **don't** include your Wi-Fi name, passwords, MAC addresses, public IP address or the router's serial number.
+  - type: input
+    id: router
+    attributes:
+      label: Router brand and model
+      placeholder: e.g. TP-Link Archer AX55, ASUS RT-AX58U, JioFiber, TP-Link Deco X20
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware version and Wi-Fi generation
+      placeholder: e.g. 1.2.3 Build 20260101, Wi-Fi 6
+  - type: input
+    id: plan
+    attributes:
+      label: Internet plan speed and computer
+      placeholder: e.g. 300 Mbps fiber, Windows 11 laptop with Intel AX201
+  - type: dropdown
+    id: ai
+    attributes:
+      label: Which AI did you use?
+      options:
+        - Claude Code / Claude desktop app (with Claude in Chrome)
+        - Claude Code without a browser
+        - Claude.ai (chat)
+        - ChatGPT Work / Codex
+        - ChatGPT (chat)
+        - Gemini
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: How did it go?
+      options:
+        - Faster or less lag
+        - No real change (Wi-Fi was already fine)
+        - Something broke (and was undone)
+        - Something broke and is still broken
+        - I couldn't finish
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What went wrong (if anything)?
+      description: Which step, which setting, and the exact error message.
+  - type: textarea
+    id: report
+    attributes:
+      label: Before/after table from report.md
+      description: Paste the table from your report.md file.
+      render: markdown
