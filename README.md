@@ -173,6 +173,8 @@ Make a new empty folder, for example `wifi-tune`, and open the AI there. Open [P
 
 **Option C: a chat AI** (ChatGPT, Claude.ai or Gemini on the web). Paste the prompt. The AI gives you one command at a time: run each in PowerShell (Windows) or Terminal (Mac) **inside the same folder**, and paste the output back. For the router, send it screenshots of the settings pages (hide any visible passwords first), and it tells you what to click.
 
+**Short on time?** Tell the AI "quick" after pasting the prompt. It runs one speed test instead of three, skips the extra checks, and offers only the clearest fixes.
+
 **Option D: only a phone** (the ChatGPT, Claude or Gemini app). Paste the prompt and tell the AI you have only a phone. You run the free **Speedtest by Ookla** app (the AI tells you to pick one server and keep it), and on Android a Wi-Fi scanner such as **WiFiman** (on iPhone, Apple's AirPort Utility has a Wi-Fi scanner you can switch on in Settings). Open the router page in your phone's browser, or your router's or ISP's app, and send screenshots; the AI tells you what to tap. Some tests (router ping, DNS timing) can't be done from a phone, and the report marks them "not measured".
 
 **Your language:** you can write to the AI in Hindi, Tamil, Telugu, Bengali, Marathi or any other language, and it will reply in that language. Commands and setting names stay in English.
