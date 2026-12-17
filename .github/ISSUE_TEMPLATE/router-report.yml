@@ -11,7 +11,7 @@ body:
     id: prompt_version
     attributes:
       label: Prompt version
-      description: The first line of the prompt you used, for example "Prompt version: 2026-12-18". Leave empty if your copy has no version line.
+      description: 'The first line of the prompt you used, for example "Prompt version: 2026-12-18". Leave empty if your copy has no version line.'
       placeholder: "2026-12-18"
   - type: input
     id: router
@@ -41,7 +41,7 @@ body:
     id: plan
     attributes:
       label: Internet provider, plan speed and the device you tested with
-      placeholder: e.g. Jio 300 Mbps, Windows 11 laptop with Intel AX201 (or: Android phone only)
+      placeholder: "e.g. Jio 300 Mbps, Windows 11 laptop with Intel AX201 (or: Android phone only)"
   - type: dropdown
     id: ai
     attributes:
