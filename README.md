@@ -1,6 +1,8 @@
 # Wi-Fi Router Optimizer Prompt
 
-A copy-paste prompt that turns any AI assistant (Claude, ChatGPT, Gemini, and others) into a careful network engineer for your home Wi-Fi router.
+**[हिंदी में पढ़ें](README.hi.md)**
+
+A copy-paste prompt that turns any AI assistant (Claude, ChatGPT, Gemini, and others) into a careful network engineer for your home Wi-Fi router. It works with the router your internet provider gave you (JioFiber, Jio AirFiber, Airtel Xstream, BSNL, ACT and others), routers you bought (TP-Link, Mercusys, D-Link, Tenda, Netgear, ASUS, Xiaomi and more), mesh systems and 4G/5G hotspots. You can use it from a laptop, or with just your phone.
 
 The AI **runs speed tests first**, reads your Wi-Fi signal, the channels your neighbours use and your router's current settings, and works out what is actually slowing you down. It then shows you a list of the best settings for *your* home, with the reason for each one, and **changes nothing until you approve**. It backs up the router, applies the changes in stages, **re-tests after each stage**, undoes anything that made things worse, and finishes with a **before/after report with measured numbers**.
 
@@ -8,7 +10,12 @@ The AI **runs speed tests first**, reads your Wi-Fi signal, the channels your ne
 
 > ⚠️ Copy the prompt only from this page (github.com/beebom-team/wifi-router-optimizer-prompt). Don't use copies forwarded on WhatsApp, Telegram or other sites. A changed prompt could make the AI change the wrong settings.
 
-> 🧪 **New:** this prompt has been tested on one router so far ([result below](#real-world-result-linksys-ea7300)). If you try it, please [report your router](#report-your-router) so we can add more results here.
+> 🧪 This prompt has been tested on one router so far ([result below](#real-world-result-linksys-ea7300)). If you try it, please [report your router](#report-your-router) so we can add more results here.
+
+### What's new
+- **18 Dec 2026:** works properly with ISP routers (JioFiber, Jio AirFiber, Airtel Xstream Fiber and AirFiber, BSNL, ACT and others): the AI changes what your home login allows, never tries hidden ISP passwords, and checks your set-top box and landline afterwards. It finds your own router (for example a TP-Link) even when it sits behind the ISP's router, and handles 5G home internet and 4G hotspots. New **phone-only mode** if you don't have a laptop. The AI **never tells you to buy a new router or upgrade your plan**: every suggestion uses what you already have. Fixed: the no-install speed test (Cloudflare now refuses downloads of 100 MB or more), and Windows 11 24H2's new location-permission prompt. The prompt's first line now shows its version date.
+
+If you copied the prompt before 18 Dec 2026, copy it again.
 
 ## Real-world result: Linksys EA7300
 
@@ -41,18 +48,31 @@ A real run of this prompt (Claude Code in the Claude desktop app, with a browser
 
 - ✅ **Kept: official firmware update.** The router was on 2020 firmware even though "automatic updates" was switched on. The router's own update button installed a 2026 version, and no settings were reset. This was the only change kept.
 - ↩️ **Tested and undone: 5 GHz channel 149 → 36.** Channel 36 had fewer neighbours, but download fell 28%, because this router sends a weaker signal (about 7–10 dB less) on channels 36–48. The quick re-test after each stage caught it, and the AI put channel 149 back.
-- 🔌 **The cable test showed the real limit:** 941 Mbps over a cable to the same router, against 413.5 Mbps on Wi-Fi. A Wi-Fi 5 router is now the bottleneck for a Wi-Fi 7 laptop, so the report recommended a Wi-Fi 6E/7 router for full speed, and gave no more setting changes.
+- 🔌 **The cable test showed the real limit:** 941 Mbps over a cable to the same router, against 413.5 Mbps on Wi-Fi. The Wi-Fi 5 router itself is the limit for a Wi-Fi 7 laptop, so no more setting changes were proposed. (The prompt now states a limit like this as a plain fact, and never tells you to buy anything.)
 
 Honest notes: the after-tests ran about 2 hours after the before-tests, and neighbours' traffic changes through the day, so part of the gain may come from that. About 5.6 GB of data was used by all speed tests. The lessons from this run (cable reference test, fresh neighbour scan, per-channel signal strength, 2.4 GHz fall-back after router restarts, and redacting speed test files) are now part of [PROMPT.md](PROMPT.md).
 
 ## Quick start
 
-1. Find your router's admin password (usually on a sticker under the router) ([Step 1](#step-1-find-your-routers-login)).
-2. Put your laptop where you normally use Wi-Fi, plugged into power, with no Ethernet cable ([Step 2](#step-2-pick-the-test-spot)).
+1. Find your router's admin login: usually on a sticker under the router, and often **not** the same as your Wi-Fi password ([Step 1](#step-1-find-your-routers-login)).
+2. Put your laptop (or phone) where you normally use Wi-Fi, plugged into power, with no Ethernet cable ([Step 2](#step-2-pick-the-test-spot)).
 3. Paste the prompt into your AI. An AI that can run commands and control a browser does everything itself ([Step 3](#step-3-give-the-prompt-to-your-ai)).
 4. Sign in to the router page yourself when the AI asks. The AI never types your passwords ([Step 4](#step-4-sign-in-to-the-router-yourself)).
 5. Read the plan, reply `go` (or pick items), and let it apply and re-test ([Steps 5–7](#step-5-review-the-plan)).
 6. Read your before/after report ([Step 8](#step-8-read-your-report)).
+
+## Works with your router
+
+| Your setup | What the AI does |
+|---|---|
+| **ISP fibre router** (JioFiber, Airtel Xstream Fiber, BSNL Bharat Fibre, ACT, Excitel, Hathway, Tata Play Fiber…) | Measures everything, then changes the Wi-Fi settings your home login allows (usually channel, channel width, security and band). For anything locked by the ISP, it gives advice instead, and never tries hidden ISP passwords. Afterwards it checks your set-top box and landline, and reminds you to check the settings again in a day, because ISPs can push old settings back |
+| **Your own router behind the ISP's** (for example a TP-Link plugged into a Jio or Airtel router) | Finds your router even in access-point mode, tunes it, and checks that the two Wi-Fi networks aren't fighting over the same channels |
+| **Routers you bought** (TP-Link Archer, Mercusys, D-Link, Tenda, Netgear, ASUS, Xiaomi, Huawei, OpenWrt, UniFi…) | The full set: channels, widths, security, power, NAT acceleration, smart queue (bufferbloat fix), DNS and official firmware updates |
+| **Mesh** (TP-Link Deco, eero, Google Nest Wifi, Orbi, AiMesh) | App-based systems have few settings, so the AI guides you step by step in the app, and focuses on node placement and wired backhaul if you already have a cable |
+| **5G home internet** (Jio AirFiber, Airtel AirFiber) | Tunes the indoor Wi-Fi, reads the 5G signal if the page shows it, and gives placement advice for the 5G unit |
+| **4G/5G hotspots and SIM routers** (JioFi and others) | Few settings, so mostly placement advice. It runs fewer speed tests if your plan has a daily data limit, and never touches the APN or SIM settings |
+
+**It never tells you to buy something.** No "get a new router", no "upgrade your plan". Every suggestion uses the router, devices and plan you already have. If your plan is the limit (for example you already get 96 of your 100 Mbps), the report says so as a plain fact.
 
 ## What it does
 
@@ -91,7 +111,7 @@ The prompt carries a rule set for modern home routers. It only proposes a change
 | **160 MHz on 5 GHz, DFS, WPA3-only, 802.11r, disabling 802.11b, OFDMA/airtime-fairness tests, roaming assistant** | Tested one at a time | Advanced: kept only if it measurably helps |
 | **Beacon interval, DTIM, RTS/fragmentation threshold, preamble, etc.** | Left at default | Never touched: old "tweak" guides are wrong about these on modern routers |
 
-It also gives you **advice for things only you can do**: turning off AirDrop / Nearby Sharing when they cause lag spikes, Wi-Fi driver updates, router placement, mesh node placement, cables for TVs and consoles, turning off the Wi-Fi on an ISP modem when your own router also broadcasts, or whether only a faster plan would help.
+It also gives you **free advice for things only you can do**: joining the 5 GHz network name when your phone or laptop is stuck on the slower 2.4 GHz one, turning off AirDrop / Nearby Sharing when they cause lag spikes, Wi-Fi driver updates, router placement, placement of mesh nodes you already have, a cable for a TV or console near the router, turning off the Wi-Fi on an ISP router when your own router also broadcasts, and the numbers to show your ISP if the line itself is slower than your plan.
 
 ## Is this safe?
 
@@ -102,9 +122,10 @@ It is designed to be as safe as possible, but no tool can promise it works on ev
 - **Backup first.** It saves the router's own settings backup (where the router offers one) and writes `rollback.md` with every original value, before the first change.
 - **One stage at a time, re-tested.** If a stage makes speed or latency worse, it is undone straight away.
 - **Things it never does:** factory reset, third-party firmware, changing your internet/WAN/PPPoE settings, the LAN IP or DHCP range, port forwarding, DMZ, turning off the firewall, enabling remote access, or setting a fake country to unlock channels. It won't rename your Wi-Fi, change its password or turn off 2.4 GHz unless you approve that exact item after a warning (smart-home devices often need 2.4 GHz).
-- **ISP-managed and office routers are left alone.** If a page is locked by your ISP, or the router belongs to your office, school, hostel or building, the AI stops at advice.
+- **Office, hostel and locked settings are left alone.** On your home ISP router, the AI changes only what your home login allows. If a setting is locked by your ISP, or the router belongs to your office, school, hostel or building, it stops at advice.
 - **Numbers are measured, not guessed.** Every number in the report must come from a test saved in your folder, or say "not measured".
-- **Expect short Wi-Fi drops.** Each Wi-Fi stage drops the connection for up to 2 minutes. Tell the people at home.
+- **Expect short Wi-Fi drops.** Each Wi-Fi stage drops the connection for up to 2 minutes (some ISP routers restart fully, which takes 3–5 minutes). Tell the people at home.
+- **No hidden ISP passwords, no hacks.** The AI uses only the login you have. It never tries "superadmin" passwords or unlocks greyed-out settings.
 
 ## Privacy
 
@@ -117,8 +138,8 @@ It is designed to be as safe as possible, but no tool can promise it works on ev
 
 | | |
 |---|---|
-| **A computer on Wi-Fi** | Windows, macOS or Linux laptop, at the spot where you use Wi-Fi |
-| **Your router's admin login** | Usually on a sticker on the router, or the password you set |
+| **A computer on Wi-Fi** | Windows, macOS or Linux laptop, at the spot where you use Wi-Fi. **No laptop?** A phone works too ([Option D](#step-3-give-the-prompt-to-your-ai)), with fewer measurements |
+| **Your router's admin login** | Usually on a sticker on the router, or the password you set. If you don't have it, the AI still measures and gives advice, and can guide you in your ISP's app (JioHome, Airtel Thanks) |
 | **An AI assistant** | Any. One that can run commands **and** control a browser is the easiest (see Step 3) |
 | **About 30–60 minutes** | Most of it is testing; you only need to approve the plan and sign in |
 | **Optional** | Your internet plan speed (from your bill or ISP app) |
@@ -127,8 +148,9 @@ It is designed to be as safe as possible, but no tool can promise it works on ev
 
 ### Step 1: Find your router's login
 
-- Look at the sticker under or behind the router: it usually shows the admin address (for example `192.168.0.1`, `192.168.1.1`, `192.168.29.1` on JioFiber, `192.168.31.1` on Xiaomi, `192.168.50.1` on ASUS) and the default username/password.
-- If you changed it, use your own password. If the ISP set up the router and you don't have the password, the AI can still measure and give advice, and you can ask your ISP for the login.
+- Look at the sticker under or behind the router: it usually shows the admin address (for example `192.168.0.1`, `192.168.1.1`, `192.168.29.1` on JioFiber, `192.168.31.1` on Jio AirFiber and Xiaomi, `192.168.50.1` on ASUS, or a name like `tplinkwifi.net`) and the default username/password. The admin password is often **different** from your Wi-Fi password.
+- If you changed it, use your own password. If the ISP set up the router and you don't have the password, the AI can still measure and give advice, guide you through the ISP's app, and you can ask your ISP for the login. **Don't factory-reset the router to get in:** on ISP routers that can wipe the internet settings.
+- Some ISP routers ask you to set a new admin password the first time you sign in. Choose it yourself and write it down; the AI never sees it.
 - Mesh systems like eero, Google Nest Wifi, TP-Link Deco and some Orbi models are managed in a phone app. That works too: the AI guides you through the app.
 
 ### Step 2: Pick the test spot
@@ -151,11 +173,13 @@ Make a new empty folder, for example `wifi-tune`, and open the AI there. Open [P
 
 **Option C: a chat AI** (ChatGPT, Claude.ai or Gemini on the web). Paste the prompt. The AI gives you one command at a time: run each in PowerShell (Windows) or Terminal (Mac) **inside the same folder**, and paste the output back. For the router, send it screenshots of the settings pages (hide any visible passwords first), and it tells you what to click.
 
+**Option D: only a phone** (the ChatGPT, Claude or Gemini app). Paste the prompt and tell the AI you have only a phone. You run the free **Speedtest by Ookla** app (the AI tells you to pick one server and keep it), and on Android a Wi-Fi scanner such as **WiFiman** (on iPhone, Apple's AirPort Utility has a Wi-Fi scanner you can switch on in Settings). Open the router page in your phone's browser, or your router's or ISP's app, and send screenshots; the AI tells you what to tap. Some tests (router ping, DNS timing) can't be done from a phone, and the report marks them "not measured".
+
 **Your language:** you can write to the AI in Hindi, Tamil, Telugu, Bengali, Marathi or any other language, and it will reply in that language. Commands and setting names stay in English.
 
 ### Step 4: Sign in to the router yourself
 
-When the AI opens the router page (or asks you to), **type the password yourself** and tell the AI "done". The AI is told never to type your passwords. If the browser warns that the router's page is "not secure", that is normal for a router at a local address like `192.168.x.1`; click through it yourself.
+When the AI opens the router page (or asks you to), **type the password yourself** (and any picture code) and tell the AI "done". The AI is told never to type your passwords. If the browser warns that the router's page is "not secure", that is normal for a router at a local address like `192.168.x.1`; click through it yourself.
 
 ### Step 5: Review the plan
 
@@ -167,7 +191,7 @@ The AI first shows a short diagnosis ("evidence → conclusion"), then the plan:
 | **Group B** | Recommended for your home, based on your numbers (bufferbloat fix, DNS, 6 GHz, band split, mesh roaming) | You choose |
 | **Group C** | Advanced experiments (160 MHz, DFS, WPA3-only, 802.11r…), each tested alone and kept only if it helps | You choose |
 | **Group S** | Security quick wins (WPS off, remote admin off, auto-update on) | You choose |
-| **Group D** | Advice only you can act on (placement, cable, laptop settings, ISP modem, plan) | Advice |
+| **Group D** | Free advice only you can act on (which network name to join, placement, laptop and phone settings, ISP router Wi-Fi, what to tell your ISP) | Advice |
 
 It also lists the settings that are **already right**, so you know they were checked.
 
@@ -231,8 +255,15 @@ Wi-Fi speeds normally vary by 5–15% between runs, so the report calls anything
 |---|---|
 | `speedtest` is not recognized after installing | Close and reopen the terminal, or ask the AI to use the full path (`%LOCALAPPDATA%\Microsoft\WinGet\Links\speedtest.exe` on Windows) |
 | The speed test asks to accept a license | Ookla's CLI asks once. The AI shows you the links and asks before accepting. If you'd rather not, it uses Cloudflare's test instead |
-| `netsh wlan show networks` says it needs location permission (Windows 11) | Turn on Settings → Privacy & security → Location → *Let desktop apps access your location*, or say no: the AI then uses the router's own channel scan, or skips the scan |
-| The router page won't open | Try the address on the sticker, or `192.168.0.1` / `192.168.1.1`. Make sure the VPN is off |
+| `netsh wlan show interfaces` or `show networks` says it needs location permission (Windows 11 24H2 and newer) | Windows needs it to show Wi-Fi channel and signal details. Turn on Settings → Privacy & security → Location → *Location services* and *Let desktop apps access your location* (you can turn them off after), or say no: the AI then uses the router's own pages and marks the rest "not measured" |
+| The router page won't open | Try the address on the sticker, or `192.168.0.1` / `192.168.1.1`, and try `https://` instead of `http://` (JioFiber may need it). Make sure the VPN is off. Some routers open their page only over a cable or in their app |
+| I don't know the router's admin password | Check the sticker (it is often different from the Wi-Fi password), or ask your ISP. The AI can still measure and give advice. Don't factory-reset an ISP router to get in |
+| The router asked me to set a new admin password | Some ISP routers do this at the first sign-in. Choose one yourself, write it down, and tell the AI "done" |
+| My own router (TP-Link etc.) is plugged into the Jio / Airtel router | That's fine. The AI finds which device makes your Wi-Fi, tunes it, and checks the ISP router's Wi-Fi isn't fighting with it |
+| The whole router restarted when a Wi-Fi setting was saved | Normal on some ISP routers. Internet, landline and TV box come back in 3–5 minutes; the AI waits |
+| A changed setting was back to the old value a day later | ISPs (and their apps) can push settings remotely. Set it again from `rollback.md`'s list, or ask the AI |
+| I have no laptop, only a phone | Use [Option D](#step-3-give-the-prompt-to-your-ai) |
+| My laptop has no Ethernet port | The AI skips the cable test and says so. Nothing to buy |
 | The router page says "not secure" | Normal for a home router's local page. Click *Advanced → Continue* yourself |
 | The laptop didn't reconnect after a change | Pick your Wi-Fi from the Wi-Fi menu. If you approved a band split, join the new "-5G" name |
 | After a router restart the laptop is on 2.4 GHz and slow | Common when both bands share one name. Turn Wi-Fi off and on in the Wi-Fi menu. The AI checks the band before and after each test and repeats a test if the band changed during it. Lasting fix on Windows: Wi-Fi adapter → *Advanced* → *Preferred Band* → prefer 5 GHz |
@@ -246,12 +277,15 @@ Wi-Fi speeds normally vary by 5–15% between runs, so the report calls anything
 | Lag spikes every second or so in games/calls | Usually your laptop's AirDrop/AWDL (Mac) or Nearby Sharing/Phone Link (Windows), not the router. The report has the switches |
 | Speed drops a lot after turning on QoS/SQM | Many routers turn off NAT acceleration when QoS is on, which caps speed. The AI tests it and undoes it if the trade-off isn't worth it |
 | My ISP router only lets me change the Wi-Fi name, password and channel | Normal for many ISP routers (for example JioFiber, Airtel Xstream). The AI changes only what's allowed and gives advice for the rest |
+| My phone or laptop is on the 2.4 GHz network name and slow | If your router has two names (for example `name` and `name_5G`), join the 5G one when you're within a room or two of the router. The AI checks this for you |
 | Wi-Fi drops for a minute every now and then | Possibly a DFS channel switching away from radar. Ask the AI to move 5 GHz to a non-DFS block (36–48 or 149–161) |
 | The chat AI says the prompt is too long | Download PROMPT.md and attach the file to the chat instead of pasting it |
 
 ## FAQ
 
-**Will this make my internet faster than my plan?** No setting can. If your Wi-Fi already reaches 90% or more of your plan near the router, the router isn't holding you back, and the report says so. What it often *can* improve: speed in far rooms, lag in games and calls (bufferbloat), random spikes, and devices stuck on slow settings like TKIP or 20/40 MHz.
+**Will this make my internet faster than my plan?** No setting can. If your Wi-Fi already reaches 90% or more of your plan near the router, the router isn't holding you back, and the report says so. What it often *can* improve: speed in far rooms, lag in games and calls (bufferbloat), random spikes, and devices stuck on slow settings like TKIP, 20/40 MHz or the 2.4 GHz network.
+
+**Will it tell me to buy a new router or a faster plan?** No. The prompt forbids it. Every suggestion uses what you already have; if the plan or the router is the limit, the report says so as a fact with your numbers.
 
 **Why does it test from the same spot every time?** Wi-Fi speed changes a lot with distance, walls and even how the laptop faces. Testing from the exact same spot, on the same server, is the only way to show what the *settings* changed.
 
@@ -263,11 +297,15 @@ Wi-Fi speeds normally vary by 5–15% between runs, so the report calls anything
 
 **Will changing DNS make my internet faster?** It can make pages start loading a little sooner, never faster downloads. The prompt changes DNS only if your current one is measurably slower.
 
-**Does it work with my ISP's router (JioFiber, Airtel, ACT, BSNL, etc.)?** It measures and reads whatever the router shows. Many ISP routers only allow changes to the Wi-Fi name, password, band, channel and width; the AI changes only what's allowed and gives advice for the rest.
+**Does it work with my ISP's router (JioFiber, Jio AirFiber, Airtel, ACT, BSNL, etc.)?** Yes. It measures and reads whatever the router shows. Many ISP routers only allow changes to the Wi-Fi name, password, security, band, channel and width; the AI changes only what's allowed, gives advice for the rest, and checks your set-top box and landline afterwards. It never changes the internet (WAN), fibre, landline, TV or remote-management pages.
+
+**Does it work with a 4G/5G hotspot or Jio AirFiber?** Yes, with fewer settings. The speed of these mostly depends on the mobile signal, so most of the advice is about where to put the device, and the AI runs fewer speed tests if you have a daily data limit.
+
+**I only have a phone. Can I use it?** Yes, with Option D. You get speed, latency-under-load and channel checks, and the AI guides you through the router page or app.
 
 **Does it work with mesh (Deco, eero, Nest, Orbi, AiMesh)?** Yes. App-based mesh systems have fewer settings, so the AI focuses on placement, wired backhaul, and the app's own options, and guides you step by step.
 
-**Do I need a paid AI subscription?** No. Option C works with the free versions of ChatGPT, Claude.ai and Gemini. The fully automatic Option A tools (Claude Code with Claude in Chrome, ChatGPT Work) may need a paid plan; check the tool's own pricing.
+**Do I need a paid AI subscription?** No. Options C and D work with the free versions of ChatGPT, Claude.ai and Gemini. The fully automatic Option A tools (Claude Code with Claude in Chrome, ChatGPT Work) may need a paid plan; check the tool's own pricing.
 
 **Is it reversible?** Yes. The router's own backup is saved first, and every original value is in `rollback.md`. The only change that isn't simply reversible is a firmware update, which is why it needs your OK and is never a beta.
 
@@ -275,7 +313,7 @@ Wi-Fi speeds normally vary by 5–15% between runs, so the report calls anything
 
 Tried it? Tell us how it went, especially your before/after table. Every report helps the prompt handle more routers.
 
-➡️ **[Report your router](https://github.com/beebom-team/wifi-router-optimizer-prompt/issues/new?template=router-report.yml)** (needs a free GitHub account). Include the router model, firmware, which AI you used, which step had a problem (if any), and the before/after table from your `report.md`. Don't paste your Wi-Fi name, passwords, MAC addresses or public IP address.
+➡️ **[Report your router](https://github.com/beebom-team/wifi-router-optimizer-prompt/issues/new?template=router-report.yml)** (needs a free GitHub account). Include the prompt version (the first line of the prompt), your ISP, the router model, firmware, which AI you used, which step had a problem (if any), and the before/after table from your `report.md`. Don't paste your Wi-Fi name, passwords, MAC addresses or public IP address.
 
 ## Credits
 

@@ -6,12 +6,30 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for trying the prompt! Please **don't** include your Wi-Fi name, passwords, MAC addresses, public IP address or the router's serial number.
+        Thanks for trying the prompt! Please **don't** include your Wi-Fi name, passwords, MAC addresses, public IP address, the router's serial number, or your ISP account or phone number.
+  - type: input
+    id: prompt_version
+    attributes:
+      label: Prompt version
+      description: The first line of the prompt you used, for example "Prompt version: 2026-12-18". Leave empty if your copy has no version line.
+      placeholder: "2026-12-18"
   - type: input
     id: router
     attributes:
       label: Router brand and model
-      placeholder: e.g. TP-Link Archer AX55, ASUS RT-AX58U, JioFiber, TP-Link Deco X20
+      placeholder: e.g. JioFiber (model on the sticker), Airtel Xstream Fiber Nokia, TP-Link Archer AX55, TP-Link Deco X20
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Your internet connection
+      options:
+        - Fibre or cable, ISP's router only (JioFiber, Airtel Xstream Fiber, BSNL, ACT...)
+        - Fibre or cable, my own router plugged into the ISP's router
+        - 5G home internet (Jio AirFiber, Airtel AirFiber)
+        - 4G/5G hotspot or SIM router (JioFi and others)
+        - Other
     validations:
       required: true
   - type: input
@@ -22,8 +40,8 @@ body:
   - type: input
     id: plan
     attributes:
-      label: Internet plan speed and computer
-      placeholder: e.g. 300 Mbps fiber, Windows 11 laptop with Intel AX201
+      label: Internet provider, plan speed and the device you tested with
+      placeholder: e.g. Jio 300 Mbps, Windows 11 laptop with Intel AX201 (or: Android phone only)
   - type: dropdown
     id: ai
     attributes:
@@ -34,7 +52,8 @@ body:
         - Claude.ai (chat)
         - ChatGPT Work / Codex
         - ChatGPT (chat)
-        - Gemini
+        - Gemini / Gemini CLI
+        - An AI app on my phone (phone only)
         - Other
     validations:
       required: true
@@ -54,7 +73,7 @@ body:
     id: problem
     attributes:
       label: What went wrong (if anything)?
-      description: Which step, which setting, and the exact error message.
+      description: Which step, which setting, and the exact error message. If the AI gave advice that did not make sense, tell us that too.
   - type: textarea
     id: report
     attributes:
