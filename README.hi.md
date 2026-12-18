@@ -87,4 +87,11 @@ AI **पहले स्पीड टेस्ट करता है**, आप�
 
 ➡️ **[अपना राउटर रिपोर्ट करें](https://github.com/beebom-team/wifi-router-optimizer-prompt/issues/new?template=router-report.yml)** (मुफ़्त GitHub अकाउंट चाहिए)। प्रॉम्प्ट वर्ज़न, ISP, राउटर मॉडल और `report.md` की टेबल डालें। Wi-Fi नाम, पासवर्ड, MAC एड्रेस, पब्लिक IP या ISP अकाउंट नंबर न डालें।
 
+## Beebom के और प्रॉम्प्ट
+
+इसी तरह के मुफ़्त कॉपी-पेस्ट प्रॉम्प्ट, आपके बाकी डिवाइस के लिए:
+
+- **[Windows लैपटॉप ऑप्टिमाइज़र प्रॉम्प्ट](https://github.com/beebom-team/windows-laptop-optimizer-prompt/blob/main/README.hi.md)**: आपके Windows लैपटॉप को जाँचकर, आपकी मंज़ूरी वाले सुरक्षित बदलावों से तेज़ करता है।
+- **[Android फ़ोन डीब्लोट प्रॉम्प्ट](https://github.com/beebom-team/android-debloat-prompt/blob/main/README.hi.md)**: USB केबल से आपके Android फ़ोन के पहले से भरे फ़ालतू ऐप हटाता है, हर ऐप की undo फ़ाइल के साथ। रूट की ज़रूरत नहीं।
+
 [Beebom](https://beebom.com) के Ramjie Wassane ने बनाया। अपने जोखिम पर इस्तेमाल करें: हर राउटर अलग होता है, इसलिए मंज़ूरी देने से पहले हर आइटम पढ़ें।

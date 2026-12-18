@@ -317,6 +317,13 @@ Tried it? Tell us how it went, especially your before/after table. Every report 
 
 ➡️ **[Report your router](https://github.com/beebom-team/wifi-router-optimizer-prompt/issues/new?template=router-report.yml)** (needs a free GitHub account). Include the prompt version (the first line of the prompt), your ISP, the router model, firmware, which AI you used, which step had a problem (if any), and the before/after table from your `report.md`. Don't paste your Wi-Fi name, passwords, MAC addresses or public IP address.
 
+## More prompts from Beebom
+
+Free copy-paste prompts in the same style, for your other devices:
+
+- **[Windows Laptop Optimizer Prompt](https://github.com/beebom-team/windows-laptop-optimizer-prompt)**: checks and measures your Windows laptop, then speeds it up with safe changes you approve, and reports what improved.
+- **[Android Phones Debloat Prompt](https://github.com/beebom-team/android-debloat-prompt)**: removes pre-installed bloatware from your Android phone over a USB cable, with an undo file for every app. No root needed.
+
 ## Credits
 
 Created by Ramjie Wassane from [Beebom](https://beebom.com).
